@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IONM">
+<title>IONM Alert — Theatre Reference</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --red: #f85149;
+    --red-bg: #3d1212;
+    --red-border: #6e1c1c;
+    --amber: #d29922;
+    --amber-bg: #2d1f00;
+    --amber-border: #5a3e00;
+    --green: #3fb950;
+    --green-bg: #0d2b10;
+    --green-border: #1a4d20;
+    --blue: #58a6ff;
+    --blue-bg: #0d1f3c;
+    --blue-border: #1a3a6e;
+    --purple: #bc8cff;
+    --purple-bg: #1e1038;
+    --teal: #39d0d8;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; }
+
+  /* LAYOUT */
+  #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  #header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 12px 16px 10px; flex-shrink: 0; }
+  #header h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  #header p { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  #tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--bg2); flex-shrink: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  #tabs::-webkit-scrollbar { display: none; }
+  .tab { flex-shrink: 0; padding: 10px 14px; font-size: 13px; font-weight: 500; color: var(--muted); border: none; background: transparent; cursor: pointer; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; white-space: nowrap; }
+  .tab.active { color: var(--text); border-bottom-color: var(--blue); }
+  #content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .panel { display: none; padding: 16px; }
+  .panel.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+  .card-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+  .section-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin: 18px 0 8px; }
+
+  /* ALERT BANNER */
+  .alert-banner { background: var(--red-bg); border: 1px solid var(--red-border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; }
+  .alert-banner h2 { font-size: 17px; font-weight: 700; color: var(--red); margin-bottom: 2px; }
+  .alert-banner p { font-size: 13px; color: #f8817a; }
+
+  /* FLOW STEPS */
+  .flow-step { position: relative; padding-left: 44px; margin-bottom: 6px; }
+  .flow-step::before { content: attr(data-n); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+  .flow-step.red::before { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red); }
+  .flow-step.amber::before { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber); }
+  .flow-step.blue::before { background: var(--blue-bg); border: 1px solid var(--blue-border); color: var(--blue); }
+  .flow-step.green::before { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green); }
+  .flow-step.purple::before { background: var(--purple-bg); border: 1px solid #4a2d8a; color: var(--purple); }
+  .step-card { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; }
+  .step-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .step-sub { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .flow-connector { width: 1px; height: 10px; background: var(--border); margin: 0 0 6px 14px; }
+
+  /* BRANCH */
+  .branch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 6px; }
+  .branch-card { border-radius: var(--radius-sm); padding: 10px; }
+  .branch-card.y { background: var(--green-bg); border: 1px solid var(--green-border); }
+  .branch-card.n { background: var(--red-bg); border: 1px solid var(--red-border); }
+  .branch-card .bt { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .branch-card.y .bt { color: var(--green); }
+  .branch-card.n .bt { color: var(--red); }
+  .branch-card .bs { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+  /* BADGES / TAGS */
+  .badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; margin-bottom: 6px; }
+  .badge-red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .badge-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+  .badge-green { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .badge-muted { background: var(--bg3); color: var(--muted); border: 1px solid var(--border); }
+  .tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+  .tag { font-size: 10px; padding: 2px 7px; border-radius: 10px; border: 1px solid var(--border); color: var(--muted); background: var(--bg3); }
+  .tag-mep { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+  .tag-ssep { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+  .tag-rev { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+
+  /* PATTERN CARDS */
+  .pattern-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; cursor: pointer; transition: border-color .15s; }
+  .pattern-card:active { border-color: var(--blue); }
+  .pattern-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .signal-row { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+  .sig { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+  .sig-loss { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .sig-ok { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .sig-atten { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .pattern-detail { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.6; color: #9faab8; }
+  .pattern-detail.open { display: block; }
+  .pattern-causes { margin-top: 8px; }
+  .cause-item { padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+  .cause-item:last-child { border-bottom: none; }
+  .cause-item strong { color: var(--text); display: block; margin-bottom: 2px; }
+
+  /* FACTORS */
+  .factor-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 8px; cursor: pointer; }
+  .factor-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .factor-name { font-size: 14px; font-weight: 600; }
+  .chevron { color: var(--muted); font-size: 18px; flex-shrink: 0; transition: transform .2s; }
+  .chevron.open { transform: rotate(180deg); }
+  .factor-body { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.6; color: #9faab8; }
+  .factor-body.open { display: block; }
+  .filter-bar { display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; margin-bottom: 14px; }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-btn { flex-shrink: 0; font-size: 12px; padding: 6px 14px; border: 1px solid var(--border); border-radius: 20px; background: transparent; color: var(--muted); cursor: pointer; }
+  .filter-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+
+  /* CHECKLIST */
+  .cl-section { margin-bottom: 14px; }
+  .cl-section-title { font-size: 13px; font-weight: 700; padding: 10px 14px; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+  .cl-section-title.red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); border-bottom: none; }
+  .cl-section-title.amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); border-bottom: none; }
+  .cl-section-title.blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); border-bottom: none; }
+  .cl-section-title.purple { background: var(--purple-bg); color: var(--purple); border: 1px solid #4a2d8a; border-bottom: none; }
+  .cl-items { background: var(--bg2); border: 1px solid var(--border); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+  .cl-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer; -webkit-user-select: none; }
+  .cl-item:last-child { border-bottom: none; }
+  .cl-item.checked .cl-text { color: var(--muted); text-decoration: line-through; }
+  .cl-check { width: 22px; height: 22px; border: 2px solid var(--border); border-radius: 6px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; margin-top: 0; transition: all .15s; }
+  .cl-item.checked .cl-check { background: var(--green); border-color: var(--green); }
+  .cl-check-icon { display: none; color: #000; font-size: 14px; font-weight: 700; }
+  .cl-item.checked .cl-check-icon { display: block; }
+  .cl-text { font-size: 14px; line-height: 1.4; }
+  .cl-note { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .cl-item.checked .cl-note { color: var(--border); }
+  .progress-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; }
+  .progress-track { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+  .progress-fill { height: 6px; background: var(--green); border-radius: 3px; transition: width .3s; }
+  .progress-row { display: flex; align-items: center; justify-content: space-between; }
+  .progress-label { font-size: 12px; color: var(--muted); }
+  .reset-btn { font-size: 12px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 20px; background: transparent; color: var(--muted); cursor: pointer; }
+
+  /* THRESHOLDS */
+  .thresh-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .thresh-row:last-child { border-bottom: none; }
+  .thresh-label { font-size: 13px; color: var(--muted); flex: 1; }
+  .thresh-val { font-size: 13px; font-weight: 600; text-align: right; flex-shrink: 0; max-width: 55%; }
+  .thresh-val.danger { color: var(--red); }
+  .thresh-val.warn { color: var(--amber); }
+  .thresh-val.ok { color: var(--green); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <h1>⚡ IONM Alert Reference</h1>
+    <p>Spinal surgery — intraoperative neuromonitoring</p>
+  </div>
+  <div id="tabs">
+    <button class="tab active" onclick="switchTab('protocol',this)">Protocol</button>
+    <button class="tab" onclick="switchTab('patterns',this)">Patterns</button>
+    <button class="tab" onclick="switchTab('checklist',this)">Checklist</button>
+    <button class="tab" onclick="switchTab('factors',this)">Causes</button>
+    <button class="tab" onclick="switchTab('thresholds',this)">Thresholds</button>
+  </div>
+  <div id="content">
+
+    <!-- PROTOCOL -->
+    <div class="panel active" id="protocol">
+      <div class="alert-banner">
+        <h2>⚠️ IONM Alert</h2>
+        <p>MEP ↓ ≥50% amplitude &nbsp;|&nbsp; SSEP ↓ ≥50% amplitude or ↑ ≥10% latency</p>
+      </div>
+
+      <div class="flow-step red" data-n="1">
+        <div class="step-card">
+          <div class="step-title">Pause all surgical manipulation</div>
+          <div class="step-sub">Call out to entire team. Halt instrumentation, correction forces, distraction, retraction.</div>
+        </div>
+      </div>
+      <div class="flow-connector"></div>
+
+      <div class="flow-step amber" data-n="2">
+        <div class="step-card">
+          <div class="step-title">Rule out technical / anesthetic causes</div>
+          <div class="step-sub">① Check electrode integrity &amp; impedances<br>② Check anesthetic depth (TIVA record, recent bolus?)<br>③ Check TOF — confirm no residual NMB<br>④ Is change global (all limbs) or focal/unilateral?</div>
+        </div>
+      </div>
+      <div class="flow-connector"></div>
+
+      <div class="flow-step amber" data-n="3">
+        <div class="step-card">
+          <div class="step-title">Physiological optimisation</div>
+          <div class="step-sub">① MAP ≥80 mmHg — vasopressor if needed<br>② Hb — transfuse if acute blood loss<br>③ Core temp ≥35°C — warm fluids, forced-air<br>④ Check distal pulse oximetry (bilateral)<br>⑤ ABG — PaO₂, PaCO₂, pH, lactate</div>
+        </div>
+      </div>
+      <div class="flow-connector"></div>
+
+      <div class="flow-step blue" data-n="4">
+        <div class="step-card">
+          <div class="step-title">Correlate with last surgical manoeuvre</div>
+          <div class="step-sub">Rod insertion? Correction/distraction? Screw placement? Osteotomy? Repositioning?<br><br>
+          <strong style="color:var(--text)">Unilateral signal loss</strong> → mechanical / positional<br>
+          <strong style="color:var(--text)">Bilateral / global</strong> → systemic / anesthetic</div>
+        </div>
+      </div>
+      <div class="flow-connector"></div>
+
+      <div class="flow-step blue" data-n="5">
+        <div class="step-card">
+          <div class="step-title">Mechanical reversal (if indicated)</div>
+          <div class="step-sub">Release rod / reduce correction force<br>Reposition patient / adjust frame<br>Remove recently placed screws<br>CT if pedicle screw breach suspected</div>
+        </div>
+      </div>
+      <div class="flow-connector"></div>
+
+      <div style="padding-left: 44px; margin-bottom: 6px;">
+        <div class="step-card" style="border-color: var(--border);">
+          <div class="step-title" style="font-size:13px; color:var(--muted)">Signals recovered ≥50% baseline within 10–15 min?</div>
+        </div>
+      </div>
+      <div class="flow-connector"></div>
+
+      <div class="branch">
+        <div class="branch-card y">
+          <div class="bt">✓ Recovered</div>
+          <div class="bs">Document cause. May cautiously continue with close monitoring.</div>
+        </div>
+        <div class="branch-card n">
+          <div class="bt">✗ Persistent</div>
+          <div class="bs">Senior decision: wake-up test, halt procedure, remove instrumentation.</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 14px; border-color: var(--blue-border); background: var(--blue-bg)">
+        <div class="card-title" style="color: var(--blue)">Unilateral MEP + preserved SSEP</div>
+        <div style="font-size: 13px; color: #7fbfff; line-height: 1.6;">Classic pattern of positional or hemicord ischaemia. Seen in scoliosis with abnormal thoracic kyphosis in prone position. Contralateral signal preservation and resolution on repositioning confirm transient perfusion mechanism. Resolution on supination is characteristic.</div>
+      </div>
+    </div>
+
+    <!-- PATTERNS -->
+    <div class="panel" id="patterns">
+      <p style="font-size:13px; color:var(--muted); margin-bottom:14px">Tap a pattern to expand differential diagnosis and first actions.</p>
+      <div id="patterns-container"></div>
+    </div>
+
+    <!-- CHECKLIST -->
+    <div class="panel" id="checklist">
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="cl-fill" style="width:0%"></div></div>
+        <div class="progress-row">
+          <span class="progress-label" id="cl-label">0 of 0 items checked</span>
+          <button class="reset-btn" onclick="resetCL()">↺ Reset</button>
+        </div>
+      </div>
+      <div id="cl-container"></div>
+    </div>
+
+    <!-- FACTORS -->
+    <div class="panel" id="factors">
+      <div class="filter-bar" id="filter-bar">
+        <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+        <button class="filter-btn" onclick="setFilter('systemic',this)">Systemic</button>
+        <button class="filter-btn" onclick="setFilter('anesthetic',this)">Anesthetic</button>
+        <button class="filter-btn" onclick="setFilter('mechanical',this)">Mechanical</button>
+        <button class="filter-btn" onclick="setFilter('positional',this)">Positional</button>
+        <button class="filter-btn" onclick="setFilter('technical',this)">Technical</button>
+      </div>
+      <div id="factors-container"></div>
+    </div>
+
+    <!-- THRESHOLDS -->
+    <div class="panel" id="thresholds">
+      <div class="section-label">MEP alarm criteria</div>
+      <div class="card">
+        <div class="thresh-row"><span class="thresh-label">Amplitude reduction</span><span class="thresh-val danger">≥50–80% from baseline</span></div>
+        <div class="thresh-row"><span class="thresh-label">Complete loss</span><span class="thresh-val danger">Critical — act immediately</span></div>
+        <div class="thresh-row"><span class="thresh-label">Morphology change (polyphasic → biphasic)</span><span class="thresh-val warn">Clinically significant</span></div>
+        <div class="thresh-row"><span class="thresh-label">MEP monitoring</span><span class="thresh-val" style="color:var(--muted)">Intermittent — not continuous</span></div>
+      </div>
+
+      <div class="section-label">SSEP alarm criteria</div>
+      <div class="card">
+        <div class="thresh-row"><span class="thresh-label">Amplitude reduction</span><span class="thresh-val danger">≥50% from baseline</span></div>
+        <div class="thresh-row"><span class="thresh-label">Latency increase</span><span class="thresh-val warn">≥10% from baseline</span></div>
+        <div class="thresh-row"><span class="thresh-label">Isolated SSEP, intact MEP</span><span class="thresh-val warn">Higher false-positive rate</span></div>
+      </div>
+
+      <div class="section-label">Physiological targets during alert</div>
+      <div class="card">
+        <div class="thresh-row"><span class="thresh-label">MAP</span><span class="thresh-val ok">≥80 mmHg</span></div>
+        <div class="thresh-row"><span class="thresh-label">Core temperature</span><span class="thresh-val warn">≥35°C (±2°C from baseline)</span></div>
+        <div class="thresh-row"><span class="thresh-label">Haemoglobin</span><span class="thresh-val warn">Maintain near baseline</span></div>
+        <div class="thresh-row"><span class="thresh-label">PaO₂</span><span class="thresh-val ok">Optimise — hypoxia poorly tolerated</span></div>
+        <div class="thresh-row"><span class="thresh-label">PaCO₂</span><span class="thresh-val warn">Avoid &lt;20 mmHg</span></div>
+        <div class="thresh-row"><span class="thresh-label">pH</span><span class="thresh-val warn">Avoid &lt;7.2</span></div>
+        <div class="thresh-row"><span class="thresh-label">Train-of-four (TOF)</span><span class="thresh-val ok">≥2/4 for MEP monitoring</span></div>
+      </div>
+
+      <div class="section-label">EMG thresholds (pedicle screw)</div>
+      <div class="card">
+        <div class="thresh-row"><span class="thresh-label">Triggered EMG concern</span><span class="thresh-val warn">&lt;6–8 mA → possible breach</span></div>
+        <div class="thresh-row"><span class="thresh-label">Sustained free-run trains</span><span class="thresh-val warn">Clinically significant</span></div>
+        <div class="thresh-row"><span class="thresh-label">Brief EMG bursts</span><span class="thresh-val ok">Less significant in isolation</span></div>
+      </div>
+
+      <div style="font-size:11px; color:var(--muted); line-height:1.6; margin-top:14px; padding:12px; background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius)">
+        <strong style="color:var(--text)">References:</strong> Gonzalez AA et al, Neurosurg Focus 2009 · Lewis SJ et al, Global Spine J 2019 · Laratta JL et al, Global Spine J 2018 · OpenAnesthesia IONM Guidelines 2023 · Karolinska IONM Protocol (Frontiers Surgery 2017)
+      </div>
+      <div style="height: 20px;"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// TAB SWITCHING
+function switchTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('content').scrollTop = 0;
+}
+
+// PATTERNS DATA
+var patterns = [
+  {
+    badge: 'badge-amber', label: 'Pattern A',
+    title: 'Isolated MEP loss — SSEP preserved',
+    mep: 'loss', ssep: 'ok',
+    summary: 'Anterior cord / corticospinal tract involvement. SSEP preservation indicates posterior cord (dorsal columns) intact.',
+    causes: [
+      { name: 'Anterior spinal artery ischaemia', detail: 'Most feared cause. SSEP preserved because dorsal columns (posterior spinal artery territory) are spared.' },
+      { name: 'Hypotension / anaemia', detail: 'Anterior grey matter is most sensitive to hypoperfusion. Check MAP and Hb urgently.' },
+      { name: 'Direct anterior cord compression', detail: 'Migrated rod, bone graft, or over-distraction. Correlate with last manoeuvre.' },
+      { name: 'Anesthetic fade', detail: 'Check TOF and recent drug boluses. Global if anesthetic cause.' },
+    ]
+  },
+  {
+    badge: 'badge-red', label: 'Pattern B',
+    title: 'Bilateral MEP + SSEP loss',
+    mep: 'loss', ssep: 'loss',
+    summary: 'Highest priority alert. Complete cord dysfunction — both anterior and posterior elements affected.',
+    causes: [
+      { name: 'Severe cord compression / over-correction', detail: 'Rod reduction, osteotomy collapse. Reverse the manoeuvre immediately.' },
+      { name: 'Complete cord ischaemia', detail: 'Emergency MAP augmentation (target ≥85 mmHg). Consider blood products.' },
+      { name: 'Systemic collapse', detail: 'Profound hypotension, cardiac event, severe anaemia. Prioritise resuscitation.' },
+      { name: 'Anesthetic overdose', detail: 'Rule out first — check all limbs equally affected and depth of anaesthesia.' },
+    ]
+  },
+  {
+    badge: 'badge-amber', label: 'Pattern C',
+    title: 'Unilateral MEP loss',
+    mep: 'loss-uni', ssep: 'ok',
+    summary: 'Hemicord or ipsilateral pathway disruption. Positional ischaemia highly probable in scoliosis patients.',
+    causes: [
+      { name: '⬆ Positioning / prone kyphosis compression', detail: 'Abnormal thoracic kyphosis in scoliosis patients can angulate or compress the cord apex in the prone position. Resolution on repositioning is characteristic.' },
+      { name: 'Unilateral cord perfusion deficit', detail: 'Asymmetric cord blood supply or steal phenomenon. Treat with MAP augmentation.' },
+      { name: 'Pedicle screw malposition (ipsilateral)', detail: 'Medial breach → canal compromise. Triggered EMG <6–8 mA is suspicious. CT to confirm.' },
+      { name: 'Rod-induced lateral cord compression', detail: 'Correlates with rod insertion or correction. Release/remove rod and reassess.' },
+      { name: 'Electrode / technical artifact', detail: 'Check electrode impedance on affected side first — fastest to rule out.' },
+    ]
+  },
+  {
+    badge: 'badge-blue', label: 'Pattern D',
+    title: 'Global signal attenuation — all limbs',
+    mep: 'atten', ssep: 'atten',
+    summary: 'Symmetric global change. Classic signature of systemic or anesthetic cause rather than surgical injury.',
+    causes: [
+      { name: '⬆ Anesthetic fade / recent bolus', detail: 'Most common cause. Check anesthetic record — any drug given in preceding 5–10 min? Deepening TIVA, volatile agent, opioid, benzodiazepine.' },
+      { name: 'Hypotension', detail: 'Global CNS perfusion reduction. Treat MAP to ≥80 mmHg.' },
+      { name: 'Hypothermia', detail: 'Even 1–2°C drop reduces amplitude and increases latency. Check core temp probe.' },
+      { name: 'Electrode migration / interference', detail: 'Check all impedances. Turn off diathermy. Re-seat connections.' },
+    ]
+  },
+  {
+    badge: 'badge-muted', label: 'Pattern E',
+    title: 'Isolated SSEP change — MEP preserved',
+    mep: 'ok', ssep: 'loss',
+    summary: 'Dorsal column involvement with intact motor pathway. Higher false-positive rate — confirm before escalating.',
+    causes: [
+      { name: '⬆ Temperature change (most common false positive)', detail: 'SSEP latency is highly temperature-sensitive. Check core temp and local irrigation temperature.' },
+      { name: 'Volatile anesthetic agents', detail: 'Halogenated agents suppress SSEPs more than MEPs. Review anesthetic type.' },
+      { name: 'Electrode displacement', detail: 'Confirm with repeat acquisitions from multiple sites before acting surgically.' },
+      { name: 'Posterior cord compression', detail: 'Uncommon in isolation. Consider if correlates with a specific posterior surgical step.' },
+    ]
+  },
+  {
+    badge: 'badge-muted', label: 'Pattern F',
+    title: 'EMG burst / sustained activity',
+    mep: 'ok', ssep: 'ok',
+    summary: 'Nerve root irritation or mechanical stimulation. Sustained trains more significant than brief bursts.',
+    causes: [
+      { name: 'Pedicle screw with cortical contact', detail: 'Triggered EMG <6–8 mA = possible medial breach. Check position — CT if uncertain.' },
+      { name: 'Retractor on nerve root', detail: 'Reposition or remove retractor. Brief relaxation usually resolves.' },
+      { name: 'Thermal injury (monopolar near root)', detail: 'Avoid monopolar adjacent to neural elements. Use bipolar in high-risk zones.' },
+      { name: 'Cold saline irrigation near neural elements', detail: 'Regional cooling can trigger EMG and affect SSEP locally.' },
+    ]
+  },
+];
+
+function renderPatterns() {
+  var cont = document.getElementById('patterns-container');
+  patterns.forEach(function(p, i) {
+    var mepSig = p.mep === 'loss' ? '<span class="sig sig-loss">MEP ↓↓</span>' :
+                 p.mep === 'loss-uni' ? '<span class="sig sig-loss">MEP ↓ (one side)</span>' :
+                 p.mep === 'atten' ? '<span class="sig sig-atten">MEP ↓ all</span>' :
+                 '<span class="sig sig-ok">MEP ✓</span>';
+    var ssepSig = p.ssep === 'loss' ? '<span class="sig sig-loss">SSEP ↓↓</span>' :
+                  p.ssep === 'atten' ? '<span class="sig sig-atten">SSEP ↓ all</span>' :
+                  '<span class="sig sig-ok">SSEP ✓</span>';
+    var causesHtml = p.causes.map(function(c) {
+      return '<div class="cause-item"><strong>' + c.name + '</strong>' + c.detail + '</div>';
+    }).join('');
+    var card = document.createElement('div');
+    card.className = 'pattern-card';
+    card.innerHTML = '<span class="badge ' + p.badge + '">' + p.label + '</span>' +
+      '<div class="pattern-title">' + p.title + '</div>' +
+      '<div class="signal-row">' + mepSig + ssepSig + '</div>' +
+      '<div class="pattern-detail" id="pd-' + i + '">' +
+        '<div style="margin-bottom:8px; color:var(--text)">' + p.summary + '</div>' +
+        '<div class="card-title" style="margin-top:10px">Differential — most likely first</div>' +
+        '<div class="pattern-causes">' + causesHtml + '</div>' +
+      '</div>';
+    card.onclick = function() {
+      var det = document.getElementById('pd-' + i);
+      det.classList.toggle('open');
+    };
+    cont.appendChild(card);
+  });
+}
+renderPatterns();
+
+// CHECKLIST DATA
+var clData = [
+  {
+    color: 'red', title: '🔴 Immediate  —  0–60 seconds',
+    items: [
+      { text: 'Call out alert — pause all surgical manipulation', note: 'Surgeon, anaesthetist, neurophysiologist all informed' },
+      { text: 'Repeat MEP/SSEP acquisition — confirm alert is real', note: 'Rule out single failed stimulus before escalating' },
+      { text: 'Check electrode connections and impedances', note: 'Displaced electrode is the most common false positive' },
+      { text: 'Check TOF — confirm no inadvertent NMB', note: '≥2/4 twitches required for valid MEP monitoring' },
+      { text: 'Review anesthetic record — any drug in last 5–10 min?', note: 'Propofol bolus, opioid, volatile agent change, benzo' },
+    ]
+  },
+  {
+    color: 'amber', title: '🟡 Physiology  —  1–5 minutes',
+    items: [
+      { text: 'MAP — check and target ≥80 mmHg', note: 'Vasopressor ± volume if below target' },
+      { text: 'Core temperature — target ≥35°C', note: 'Warm fluids, forced-air blanket, warm irrigation' },
+      { text: 'Distal pulse oximetry — bilateral limbs', note: 'Rule out peripheral vascular compression from frame' },
+      { text: 'Estimate blood loss — check Hb if significant', note: 'Acute anaemia reduces O₂ delivery; transfuse if needed' },
+      { text: 'ABG — PaO₂, PaCO₂, pH, lactate', note: 'Hypoxia, acidosis, extreme hypocarbia affect signals' },
+      { text: 'Depth of anaesthesia (BIS if available)', note: 'Excessively deep anaesthesia suppresses MEPs globally' },
+    ]
+  },
+  {
+    color: 'blue', title: '🔵 Surgical / structural  —  2–10 minutes',
+    items: [
+      { text: 'Correlate with last surgical manoeuvre', note: 'Rod, correction, screw, osteotomy, retractor, repositioning?' },
+      { text: 'Is signal loss unilateral or bilateral?', note: 'Unilateral → mechanical/positional · Bilateral → systemic' },
+      { text: 'Reassess patient position and frame', note: 'Frame flexion, abdominal clearance, hip flexion, head' },
+      { text: 'Check screw positions — CT if pedicle breach suspected', note: 'Fluoroscopy can miss medial breach' },
+      { text: 'Consider releasing rod / reducing correction force', note: 'Relieving cord tension can restore perfusion rapidly' },
+    ]
+  },
+  {
+    color: 'purple', title: '🟣 Escalation  —  if no recovery at 10–15 min',
+    items: [
+      { text: 'Team discussion — signals recovered, partial, or absent?', note: '≥50% recovery may allow cautious continuation' },
+      { text: 'Consider Stagnara wake-up test', note: 'Gold standard — assess motor function under light anaesthesia' },
+      { text: 'Consider halting procedure / removing instrumentation', note: 'Senior surgical decision — document rationale' },
+      { text: 'Plan post-op MRI / urgent neurological review', note: 'If any neurological concern persists after closure' },
+    ]
+  }
+];
+
+var clState = {};
+function renderChecklist() {
+  var cont = document.getElementById('cl-container');
+  cont.innerHTML = '';
+  var total = 0;
+  clData.forEach(function(sec, si) {
+    var sDiv = document.createElement('div');
+    sDiv.className = 'cl-section';
+    var h = document.createElement('div');
+    h.className = 'cl-section-title ' + sec.color;
+    h.textContent = sec.title;
+    sDiv.appendChild(h);
+    var iWrap = document.createElement('div');
+    iWrap.className = 'cl-items';
+    sec.items.forEach(function(item, ii) {
+      var key = si + '-' + ii;
+      total++;
+      var row = document.createElement('div');
+      row.className = 'cl-item' + (clState[key] ? ' checked' : '');
+      row.innerHTML = '<div class="cl-check"><span class="cl-check-icon">✓</span></div>' +
+        '<div><div class="cl-text">' + item.text + '</div><div class="cl-note">' + item.note + '</div></div>';
+      row.onclick = function() {
+        clState[key] = !clState[key];
+        row.classList.toggle('checked', clState[key]);
+        updateProgress();
+      };
+      iWrap.appendChild(row);
+    });
+    sDiv.appendChild(iWrap);
+    cont.appendChild(sDiv);
+  });
+  updateProgress();
+}
+
+function updateProgress() {
+  var all = document.querySelectorAll('.cl-item').length;
+  var checked = document.querySelectorAll('.cl-item.checked').length;
+  var pct = all ? Math.round(checked / all * 100) : 0;
+  document.getElementById('cl-fill').style.width = pct + '%';
+  document.getElementById('cl-label').textContent = checked + ' of ' + all + ' items checked';
+}
+
+function resetCL() {
+  clState = {};
+  document.querySelectorAll('.cl-item').forEach(function(r) { r.classList.remove('checked'); });
+  updateProgress();
+}
+
+renderChecklist();
+
+// FACTORS DATA
+var factors = [
+  { name: 'Hypotension / low MAP', cat: 'systemic', mep: true, ssep: true, rev: true,
+    detail: 'Target MAP ≥80 mmHg in spine surgery. Treat with vasopressor (phenylephrine, noradrenaline) and volume. Most common reversible cause in deformity surgery. Bilateral loss recovering rapidly with MAP augmentation is highly characteristic.' },
+  { name: 'Anaemia / acute blood loss', cat: 'systemic', mep: true, ssep: true, rev: true,
+    detail: 'Acute haemodilution reduces O₂ delivery to cord even with adequate MAP. Bilateral MEP loss despite MAP >70 mmHg in setting of haemorrhage should prompt immediate Hb check and transfusion.' },
+  { name: 'Hypothermia', cat: 'systemic', mep: true, ssep: true, rev: true,
+    detail: 'Even 1–2°C drop reduces amplitude and increases latency. SSEP latency is particularly sensitive. Maintain ≥35°C. Note: cold saline irrigation at surgical site can cause localised changes even when core temp is normal.' },
+  { name: 'Hypoxia / ABG abnormality', cat: 'systemic', mep: true, ssep: true, rev: true,
+    detail: 'Neural tissue is highly sensitive to hypoxia. Acidosis (pH <7.2) and extreme hypocarbia (PaCO₂ <20 mmHg) both degrade signals. Obtain ABG at time of alert.' },
+  { name: 'Anesthetic agents / depth change', cat: 'anesthetic', mep: true, ssep: true, rev: true,
+    detail: 'Most common false-positive cause. Volatile agents suppress MEPs markedly — TIVA strongly preferred. Recent propofol/opioid/benzo bolus or deepening anaesthesia causes global attenuation. Check anesthetic record for preceding 5–10 min.' },
+  { name: 'Neuromuscular blockade', cat: 'anesthetic', mep: true, ssep: false, rev: true,
+    detail: 'NMBDs abolish MEPs by blocking neuromuscular transmission. SSEPs unaffected. Check TOF — ≥2/4 twitches required. Inadvertent repeat dose is a common false-positive cause of isolated MEP loss.' },
+  { name: 'Spinal cord compression (mechanical)', cat: 'mechanical', mep: true, ssep: false, rev: true,
+    detail: 'Misplaced pedicle screw, migrated bone graft, or over-correction. Unilateral MEP loss with preserved SSEP is characteristic. Intraoperative CT is definitive for screw position.' },
+  { name: 'Distraction / over-correction', cat: 'mechanical', mep: true, ssep: true, rev: true,
+    detail: 'Excessive correction stretches the cord, reducing intrinsic blood supply. Relevant in rigid curves >90° or in stiff deformities. Release rod or reduce correction to relieve cord tension.' },
+  { name: 'Pedicle screw malposition', cat: 'mechanical', mep: true, ssep: false, rev: true,
+    detail: 'Medial breach brings screw into contact with dural sac or root. Triggered EMG <6–8 mA is suspicious. Fluoroscopy can miss medial breach — CT is gold standard. Revision of screw position usually restores signals.' },
+  { name: 'Patient positioning / prone kyphosis', cat: 'positional', mep: true, ssep: false, rev: true,
+    detail: 'In scoliosis patients with abnormal thoracic kyphosis, prone positioning can compress or angulate the cord at the apex curve. More common in non-idiopathic scoliosis. Unilateral MEP loss before instrumentation is key. Published reports confirm resolution after repositioning or moving supine.' },
+  { name: 'Abdominal / vascular compression', cat: 'positional', mep: true, ssep: true, rev: true,
+    detail: 'Frame padding on abdomen or inguinal area can compress iliac vessels. Check distal pulse oximetry bilaterally. Thigh pad position should avoid femoral/iliac artery compression.' },
+  { name: 'Electrode displacement / technical failure', cat: 'technical', mep: true, ssep: true, rev: true,
+    detail: 'First thing to check. High impedance = poor contact. Re-seat electrodes and connections. Single-channel changes not correlating with surgical steps raise suspicion for technical cause. Turn off diathermy during checks.' },
+  { name: 'Pre-existing baseline asymmetry', cat: 'technical', mep: false, ssep: false, rev: false,
+    detail: 'Neurological conditions, pre-existing radiculopathy, or peripheral neuropathy can create asymmetric baseline signals. Document any asymmetry before incision. Margin for change is narrower in patients with pre-existing cord compression.' },
+];
+
+var activeFilter = 'all';
+function setFilter(cat, btn) {
+  activeFilter = cat;
+  document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  renderFactors();
+}
+
+function renderFactors() {
+  var cont = document.getElementById('factors-container');
+  cont.innerHTML = '';
+  var filtered = activeFilter === 'all' ? factors : factors.filter(function(f) { return f.cat === activeFilter; });
+  filtered.forEach(function(f, i) {
+    var tags = '';
+    if (f.mep) tags += '<span class="tag tag-mep">MEP ↓</span>';
+    if (f.ssep) tags += '<span class="tag tag-ssep">SSEP ↓</span>';
+    if (f.rev) tags += '<span class="tag tag-rev">reversible</span>';
+    tags += '<span class="tag">' + f.cat + '</span>';
+    var card = document.createElement('div');
+    card.className = 'factor-card';
+    var chevId = 'ch-' + i;
+    var bodyId = 'fb-' + i;
+    card.innerHTML = '<div class="factor-header"><span class="factor-name">' + f.name + '</span><span class="chevron" id="' + chevId + '">⌄</span></div>' +
+      '<div class="tags">' + tags + '</div>' +
+      '<div class="factor-body" id="' + bodyId + '">' + f.detail + '</div>';
+    card.onclick = function() {
+      var body = document.getElementById(bodyId);
+      var ch = document.getElementById(chevId);
+      var isOpen = body.classList.toggle('open');
+      ch.classList.toggle('open', isOpen);
+    };
+    cont.appendChild(card);
+  });
+}
+renderFactors();
+</script>
+</body>
+</html>
